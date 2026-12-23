@@ -1,71 +1,51 @@
-import type { HourlyPoint, MetricConfig, Granularity } from '../types'
-import { bandStack } from './bands'
+import type { HistoryData, Point, MetricId, ViewRange } from '../types'
 
-/** 按本地日期(天)分组聚合，value 取当天 max（或 avg） */
-export function toDaily(points: HourlyPoint[], agg: 'max' | 'avg'): HourlyPoint[] {
-  const byDay = new Map<number, HourlyPoint[]>()
-  for (const p of points) {
-    const d = new Date(p.t)
-    d.setHours(0, 0, 0, 0)
-    const arr = byDay.get(d.getTime()) ?? []
-    arr.push(p)
-    byDay.set(d.getTime(), arr)
+export const RANGE_HOURS: Record<ViewRange, number> = {
+  '24h': 24,
+  '3d': 72,
+  '7d': 168,
+  '30d': 24 * 30,
+}
+
+/** 取某指标在某视图区间下应绘制的点序列 */
+export function seriesForView(data: HistoryData, metric: MetricId, range: ViewRange): Point[] {
+  if (range === '30d') {
+    return (data.daily[metric] ?? []).slice().sort((a, b) => a.t - b.t)
   }
-  const out: HourlyPoint[] = []
-  for (const [t, arr] of [...byDay.entries()].sort((a, b) => a[0] - b[0])) {
-    const max = Math.max(...arr.map((x) => x.max))
-    const avg = arr.reduce((s, x) => s + x.avg, 0) / arr.length
-    out.push({ t, avg, max: agg === 'max' ? max : avg })
-  }
-  return out
+  const cutoff = Date.now() - RANGE_HOURS[range] * 3600 * 1000
+  return (data.detail[metric] ?? []).filter((p) => p.t >= cutoff).sort((a, b) => a.t - b.t)
 }
 
-function dayStart(ms: number): number {
-  const d = new Date(ms)
-  d.setHours(0, 0, 0, 0)
-  return d.getTime()
+/** 30 天(日聚合)画当天最差(max)；明细区间画窗口平均(avg)，趋势平滑、避免毛刺 */
+export function plotValue(p: Point, range: ViewRange): number {
+  return range === '30d' ? p.max : p.avg
 }
 
-/** 取指定日期(yyyy-mm-dd)当天的小时点 */
-export function filterDay(points: HourlyPoint[], dayISO: string): HourlyPoint[] {
-  const target = dayStart(new Date(dayISO + 'T00:00:00').getTime())
-  return points.filter((p) => dayStart(p.t) === target).sort((a, b) => a.t - b.t)
+/** X 轴刻度标签 */
+export function xLabel(p: Point, range: ViewRange): string {
+  const d = new Date(p.t)
+  const hh = String(d.getHours()).padStart(2, '0')
+  if (range === '30d') return `${d.getMonth() + 1}/${d.getDate()}`
+  if (range === '24h') return `${hh}:00`
+  return `${d.getMonth() + 1}/${d.getDate()} ${hh}时`
 }
 
-/** 依据粒度与所选日期得到视图序列 */
-export function getViewPoints(
-  points: HourlyPoint[],
-  gran: Granularity,
-  dayISO: string,
-  dailyAgg: 'max' | 'avg' = 'max',
-): HourlyPoint[] {
-  return gran === 'day' ? filterDay(points, dayISO) : toDaily(points, dailyAgg)
+/** tooltip 完整时间标签 */
+export function fullLabel(p: Point, range: ViewRange): string {
+  const d = new Date(p.t)
+  const md = `${d.getMonth() + 1}/${d.getDate()}`
+  const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  return range === '30d' ? `${md}` : `${md} ${hm}`
 }
 
-export interface ChartRow {
-  label: string
-  raw: number
-  [bandKey: string]: string | number
-}
-
-/** 生成 Recharts 行：air-quality 附各档位分段高度 b0..bn */
-export function buildRows(points: HourlyPoint[], metric: MetricConfig, hourly: boolean): ChartRow[] {
-  return points.map((p) => {
-    const d = new Date(p.t)
-    const label = hourly
-      ? `${String(d.getHours()).padStart(2, '0')}:00`
-      : `${d.getMonth() + 1}/${d.getDate()}`
-    const v = p.max
-    const row: ChartRow = { label, raw: v }
-    for (const [k, val] of Object.entries(bandStack(metric, v))) row[k] = val
-    return row
-  })
-}
-
-/** 最近有数据的一天 ISO（供默认选中） */
-export function latestDayISO(points: HourlyPoint[]): string {
-  if (!points.length) return toISO(new Date())
-  return toISO(new Date(points[points.length - 1].t))
+/** 把数值上取整到“好看的”刻度上限，用于 Y 轴域 */
+export function niceCeil(v: number): number {
+  if (v <= 0) return 1
+  const exp = Math.floor(Math.log10(v))
+  const base = Math.pow(10, exp)
+  const n = v / base
+  const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10
+  return step * base
 }
 
 export function toISO(d: Date): string {

@@ -1,23 +1,23 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { dataSource } from './index'
-import type { LiveMap } from './provider'
-import type { HourlyPoint, MetricId } from '../types'
+import type { LiveMap, LiveStatus } from './provider'
+import type { HistoryData } from '../types'
 
-export function useLive(): { snap: LiveMap | null; ready: boolean } {
-  const [snap, setSnap] = useState<LiveMap | null>(null)
+export function useLive(): { snap: LiveMap | null; status: LiveStatus } {
+  const [state, setState] = useState<{ snap: LiveMap; status: LiveStatus } | null>(null)
   useEffect(() => {
-    const off = dataSource.subscribeLive((s) => setSnap(s))
+    const off = dataSource.subscribeLive((snap, status) => setState({ snap, status }))
     return off
   }, [])
-  return { snap, ready: !!snap }
+  return { snap: state?.snap ?? null, status: state?.status ?? 'connecting' }
 }
 
 export function useHistory() {
-  return useQuery<Record<MetricId, HourlyPoint[]>>({
+  return useQuery<HistoryData>({
     queryKey: ['history'],
     queryFn: () => dataSource.fetchHistory(),
-    refetchInterval: 10 * 60 * 1000, // 10 分钟刷新一次历史
-    staleTime: 5 * 60 * 1000,
+    refetchInterval: 5 * 60 * 1000, // 明细每 10 分钟新增，5 分钟拉一次足够
+    staleTime: 2 * 60 * 1000,
   })
 }

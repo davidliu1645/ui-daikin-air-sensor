@@ -1,4 +1,5 @@
-import { Card, Group, Badge, Text, ThemeIcon } from '@mantine/core'
+import type { CSSProperties } from 'react'
+import { Group, Text } from '@mantine/core'
 import type { MetricConfig, LiveSnapshot } from '../types'
 import { bandForValue, formatValue } from '../lib/bands'
 import { ThresholdBar } from './ThresholdBar'
@@ -17,43 +18,26 @@ export function MetricCard({
   const band = bandForValue(metric, snap.value)
   const color = band?.color ?? '#868e96'
   return (
-    <Card
-      withBorder
-      radius="md"
-      padding="md"
-      h="100%"
-      component="button"
+    <button
       onClick={onSelect}
-      style={{
-        cursor: 'pointer',
-        textAlign: 'left',
-        width: '100%',
-        borderColor: active ? color : undefined,
-        borderWidth: active ? 2 : 1,
-        boxShadow: active ? `0 0 0 2px ${color}33` : undefined,
-        transition: 'border-color .15s, box-shadow .15s',
-      }}
+      className={'aq-card' + (active ? ' aq-card-active' : '')}
+      style={active ? ({ ['--aq' as string]: color } as CSSProperties) : undefined}
     >
-      <Group justify="space-between" mb="xs">
-        <Group gap={6}>
-          <ThemeIcon color={color} variant="light" size="sm" radius="xl">
-            ●
-          </ThemeIcon>
-          <Text fw={700}>{metric.label}</Text>
-        </Group>
-        <Badge color={color} variant="light">
+      <Group justify="space-between" gap={6} mb={4} wrap="nowrap">
+        <Text className="aq-card-label">{metric.label}</Text>
+        <span className="aq-chip" style={{ color, background: `${color}22` }}>
           {band?.name ?? '—'}
-        </Badge>
+        </span>
       </Group>
-      <Group gap={4} align="baseline">
-        <Text style={{ fontSize: 32, fontWeight: 800, lineHeight: 1, color }}>
+      <Group gap={5} align="baseline" wrap="nowrap">
+        <Text className="aq-value" style={{ color }}>
           {formatValue(metric, snap.value)}
         </Text>
-        <Text c="dimmed">{metric.unit}</Text>
+        <Text className="aq-unit">{metric.unit}</Text>
       </Group>
       <div style={{ marginTop: 10 }}>
         <ThresholdBar metric={metric} value={snap.value} />
       </div>
-    </Card>
+    </button>
   )
 }

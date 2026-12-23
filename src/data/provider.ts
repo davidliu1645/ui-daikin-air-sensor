@@ -1,18 +1,18 @@
-import type { MetricId, HourlyPoint, LiveSnapshot } from '../types'
+import type { MetricId, LiveSnapshot, HistoryData } from '../types'
 
 export type LiveMap = Record<MetricId, LiveSnapshot>
 
-/** 数据源抽象：本地 mock 与线上(实时 MQTT + history.json) 均实现此接口 */
+/** 数据活跃状态：connecting=首次连接中, live=有新鲜数据, stale=连着但久无新推送, offline=未连接/断线 */
+export type LiveStatus = 'connecting' | 'live' | 'stale' | 'offline'
+
 export interface DataSource {
-  /** 订阅实时读数，返回取消订阅函数 */
-  subscribeLive(cb: (snap: LiveMap) => void): () => void
-  /** 拉取 30 天历史（按小时点） */
-  fetchHistory(): Promise<Record<MetricId, HourlyPoint[]>>
+  subscribeLive(cb: (snap: LiveMap, status: LiveStatus) => void): () => void
+  fetchHistory(): Promise<HistoryData>
 }
 
 const METRIC_IDS: MetricId[] = ['pm25', 'co2', 'tvoc', 'humidity', 'temperature']
 
-/** 把 topic 名映射到指标（与桥接 topic 约定一致：daikin/pm25 等） */
+/** topic 叶子名 → 指标（与桥接 topic 约定一致：daikin/pm25 等） */
 export const TOPIC_METRIC: Record<string, MetricId> = {
   temp: 'temperature',
   humidity: 'humidity',
@@ -20,5 +20,8 @@ export const TOPIC_METRIC: Record<string, MetricId> = {
   pm25: 'pm25',
   tvoc: 'tvoc',
 }
+
+/** 桥接真实推送时间戳的 topic（僵尸数据判定用） */
+export const UPDATED_AT_TOPIC = 'daikin/updated_at'
 
 export { METRIC_IDS }
