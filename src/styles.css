@@ -1,2 +1,105 @@
 html, body, #root { height: 100%; }
-body { margin: 0; background: var(--mantine-color-body); color: var(--mantine-color-text); }
+
+:root {
+  --aq-bg: #f2f2f7;
+  --aq-surface: #ffffff;
+  --aq-text: #1c1c1e;
+  --aq-dimmed: #8a8a8e;
+  --aq-hairline: rgba(60, 60, 67, 0.12);
+  --aq-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+  --aq-blur: saturate(180%) blur(20px);
+}
+
+[data-mantine-color-scheme='dark'] {
+  --aq-bg: #000000;
+  --aq-surface: #1c1c1e;
+  --aq-text: #f5f5f7;
+  --aq-dimmed: #98989f;
+  --aq-hairline: rgba(255, 255, 255, 0.12);
+  --aq-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+body {
+  margin: 0;
+  background: var(--aq-bg);
+  color: var(--aq-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.aq-shell { min-height: 100%; }
+
+/* sticky translucent header */
+.aq-head {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 14px 20px 12px;
+  background: color-mix(in srgb, var(--aq-bg) 78%, transparent);
+  backdrop-filter: var(--aq-blur);
+  -webkit-backdrop-filter: var(--aq-blur);
+  border-bottom: 1px solid var(--aq-hairline);
+}
+.aq-title { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+.aq-sub { font-size: 13px; color: var(--aq-dimmed); margin-top: 2px; }
+.aq-status { font-weight: 600; }
+
+.aq-main {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 18px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* cards */
+.aq-cards {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, 1fr);
+}
+@media (min-width: 640px) { .aq-cards { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 980px) { .aq-cards { grid-template-columns: repeat(5, 1fr); } }
+
+.aq-card {
+  appearance: none;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  background: var(--aq-surface);
+  border: 1px solid var(--aq-hairline);
+  border-radius: 18px;
+  padding: 14px 15px 15px;
+  box-shadow: var(--aq-shadow);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.aq-card:active { transform: scale(0.98); }
+.aq-card-active {
+  border-color: var(--aq, #007aff);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--aq, #007aff) 30%, transparent), var(--aq-shadow);
+}
+.aq-card-label { font-size: 13px; font-weight: 600; color: var(--aq-dimmed); }
+.aq-chip { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.aq-value { font-size: 38px; font-weight: 300; line-height: 1; letter-spacing: -1px; }
+.aq-unit { font-size: 13px; color: var(--aq-dimmed); }
+
+/* frosted panels */
+.aq-panel {
+  background: color-mix(in srgb, var(--aq-surface) 82%, transparent);
+  backdrop-filter: var(--aq-blur);
+  -webkit-backdrop-filter: var(--aq-blur);
+  border: 1px solid var(--aq-hairline);
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: var(--aq-shadow);
+}
+.aq-panel-title { font-size: 16px; font-weight: 600; letter-spacing: -0.2px; }
+.aq-empty { height: 320px; display: flex; align-items: center; justify-content: center; color: var(--aq-dimmed); font-size: 14px; }
+.aq-hint { margin-top: 12px; font-size: 12px; color: var(--aq-dimmed); }
+
+/* segmented control iOS feel */
+.mantine-SegmentedControl-root { background: color-mix(in srgb, var(--aq-text) 8%, transparent); border-radius: 999px; padding: 3px; }
+.mantine-SegmentedControl-indicator { border-radius: 999px; }
+.mantine-SegmentedControl-label { font-weight: 600; }

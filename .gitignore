@@ -2,6 +2,9 @@ node_modules
 dist
 dist-ssr
 *.local
+.bridge_new.py
+.bridge_new.b64
+__pycache__/
 .DS_Store
 .vite
 *.tsbuildinfo

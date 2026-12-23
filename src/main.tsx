@@ -6,7 +6,10 @@ import '@mantine/core/styles.css'
 import './styles.css'
 import App from './App'
 
-const theme = createTheme({ primaryColor: 'cyan', fontFamily: 'system-ui, sans-serif' })
+const theme = createTheme({
+  primaryColor: 'blue',
+  fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+})
 const qc = new QueryClient()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

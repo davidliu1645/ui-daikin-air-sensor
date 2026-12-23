@@ -15,20 +15,11 @@ export interface MetricConfig {
   id: MetricId
   label: string
   unit: string
-  /** 采用的标准名称（面向用户） */
   standardName: string
-  /** 标准出处/链接说明 */
   source: string
-  /** 档位按 max 升序排列，首档从 0 起 */
   bands: Band[]
-  /** air-quality: 越高越差、柱状用跨档分色; comfort: 单档配色 */
   scaleType: ScaleType
   decimals: number
-}
-
-export interface LiveReading {
-  value: number
-  ts: number // epoch ms
 }
 
 export interface LiveSnapshot {
@@ -38,16 +29,21 @@ export interface LiveSnapshot {
   online: boolean
 }
 
-/** 一条小时聚合记录 */
-export interface HourlyPoint {
-  t: number // 整点 epoch ms
+/** 一条聚合点：10 分钟明细点 或 日聚合点 */
+export interface Point {
+  t: number
   avg: number
   max: number
 }
 
-export interface HistorySeries {
-  metric: MetricId
-  points: HourlyPoint[]
+/** 旧类型名保留别名，减少改动面 */
+export type HourlyPoint = Point
+
+/** 后端 history.json 结构：detail=10分钟/7天，daily=每天/30天 */
+export interface HistoryData {
+  detail: Record<MetricId, Point[]>
+  daily: Record<MetricId, Point[]>
 }
 
-export type Granularity = 'day' | 'month'
+/** 视图区间 */
+export type ViewRange = '24h' | '3d' | '7d' | '30d'

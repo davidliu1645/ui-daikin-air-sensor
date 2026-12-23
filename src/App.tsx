@@ -1,72 +1,50 @@
-import { useMemo, useState } from 'react'
-import {
-  Container,
-  Group,
-  Title,
-  Text,
-  SegmentedControl,
-  SimpleGrid,
-  Paper,
-  Stack,
-  Badge,
-  Box,
-  Select,
-} from '@mantine/core'
+import { useState } from 'react'
+import { Group, SegmentedControl, Badge } from '@mantine/core'
 import { METRICS, METRIC_ORDER } from './config/airQuality'
-import type { Granularity, MetricId } from './types'
+import type { MetricId, ViewRange, HistoryData } from './types'
 import { useLive, useHistory } from './data/hooks'
 import { MetricCard } from './components/MetricCard'
 import { HistoryChart } from './components/HistoryChart'
 import { StandardLegend } from './components/StandardLegend'
 import { ThemeToggle } from './components/ThemeToggle'
-import { toISO } from './lib/aggregate'
+
+const EMPTY = { detail: {}, daily: {} } as unknown as HistoryData
 
 export default function App() {
-  const { snap } = useLive()
+  const { snap, status } = useLive()
   const history = useHistory()
   const [metric, setMetric] = useState<MetricId>('pm25')
-  const [gran, setGran] = useState<Granularity>('day')
+  const [range, setRange] = useState<ViewRange>('24h')
 
-  // 可选日期：最近一个月内（含今天）
-  const dayOptions = useMemo(() => {
-    const pts = history.data?.pm25 ?? []
-    const today = new Date()
-    const earliest = pts.length ? new Date(pts[0].t) : new Date(today.getTime() - 29 * 86400000)
-    const list: string[] = []
-    const d = new Date(today)
-    const end = new Date(earliest)
-    end.setHours(0, 0, 0, 0)
-    while (d.getTime() >= end.getTime()) {
-      list.push(toISO(d))
-      d.setDate(d.getDate() - 1)
-    }
-    return list
-  }, [history.data])
-
-  const defaultDay = dayOptions[0] ?? toISO(new Date())
-  const [day, setDay] = useState<string>('')
-  const activeDay = day || defaultDay
+  const data = history.data ?? EMPTY
   const m = METRICS[metric]
 
+  const statusMeta = {
+    live: { color: 'green', text: '实时' },
+    connecting: { color: 'gray', text: '连接中…' },
+    stale: { color: 'red', text: '离线 · 无新数据' },
+    offline: { color: 'red', text: '离线 · 未连接' },
+  }[status]
+
   return (
-    <Container size="xl" py="md">
-      <Stack gap="lg">
-        <Group justify="space-between" wrap="nowrap">
+    <div className="aq-shell">
+      <header className="aq-head">
+        <Group justify="space-between" wrap="nowrap" gap="md">
           <div>
-            <Title order={3}>大金空气监测</Title>
-            <Text size="xs" c="dimmed">
-              美国 EPA · ASHRAE · 欧盟标准
-            </Text>
+            <h1 className="aq-title">大金空气监测</h1>
+            <div className="aq-sub">美国 EPA · ASHRAE · 欧盟标准</div>
           </div>
-          <Group gap="md">
-            <Badge color={snap && METRIC_ORDER.some((x) => snap[x]?.online) ? 'green' : 'gray'} variant="dot">
-              {snap && METRIC_ORDER.some((x) => snap[x]?.online) ? '实时' : '等待数据'}
+          <Group gap="sm" wrap="nowrap">
+            <Badge className="aq-status" color={statusMeta.color} variant={status === 'live' ? 'dot' : 'light'}>
+              {statusMeta.text}
             </Badge>
             <ThemeToggle />
           </Group>
         </Group>
+      </header>
 
-        <SimpleGrid cols={{ base: 2, sm: 3, md: 5 }} spacing="md" verticalSpacing="md">
+      <main className="aq-main">
+        <section className="aq-cards">
           {METRIC_ORDER.map((id) => (
             <MetricCard
               key={id}
@@ -76,52 +54,36 @@ export default function App() {
               onSelect={() => setMetric(id)}
             />
           ))}
-        </SimpleGrid>
+        </section>
 
-        <Paper withBorder radius="md" p="md">
+        <section className="aq-panel">
           <Group justify="space-between" align="center" mb="md" wrap="nowrap">
-            <Text fw={600}>历史 · {m.label}</Text>
-            <Group gap="sm" wrap="nowrap">
-              {gran === 'day' && (
-                <Select
-                  size="xs"
-                  w={140}
-                  value={activeDay}
-                  onChange={(v) => v && setDay(v)}
-                  data={dayOptions.map((d) => ({ value: d, label: d }))}
-                  allowDeselect={false}
-                />
-              )}
-              <SegmentedControl
-                size="xs"
-                value={gran}
-                onChange={(v) => setGran(v as Granularity)}
-                data={[
-                  { label: '按日', value: 'day' },
-                  { label: '本月', value: 'month' },
-                ]}
-              />
-            </Group>
+            <div className="aq-panel-title">历史 · {m.label}</div>
+            <SegmentedControl
+              size="sm"
+              radius="xl"
+              value={range}
+              onChange={(v) => setRange(v as ViewRange)}
+              data={[
+                { label: '近24小时', value: '24h' },
+                { label: '近3天', value: '3d' },
+                { label: '近7天', value: '7d' },
+                { label: '近30天', value: '30d' },
+              ]}
+            />
           </Group>
 
           {history.isLoading ? (
-            <Box py="xl" ta="center">
-              <Text c="dimmed">加载历史…</Text>
-            </Box>
+            <div className="aq-empty">加载历史…</div>
           ) : (
-            <HistoryChart
-              metric={m}
-              points={history.data?.[metric] ?? []}
-              granularity={gran}
-              dayISO={activeDay}
-            />
+            <HistoryChart metric={m} data={data} range={range} />
           )}
-        </Paper>
+        </section>
 
-        <Paper withBorder radius="md" p="md">
+        <section className="aq-panel">
           <StandardLegend metric={m} />
-        </Paper>
-      </Stack>
-    </Container>
+        </section>
+      </main>
+    </div>
   )
 }
